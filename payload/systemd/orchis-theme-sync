@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+USER_THEME_SCHEMA_DIR="${HOME}/.local/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/schemas"
+
+sync_theme() {
+  local scheme current_gtk suffix target current_shell
+  scheme="$(gsettings get org.gnome.desktop.interface color-scheme | tr -d "'")"
+  current_gtk="$(gsettings get org.gnome.desktop.interface gtk-theme | tr -d "'")"
+
+  # Only auto-switch when an Orchis theme is currently active
+  if [[ "${current_gtk}" != Orchis* ]]; then
+    return 0
+  fi
+
+  suffix=""
+  if [[ "${current_gtk}" == *-Compact ]]; then
+    suffix="-Compact"
+  fi
+
+  if [[ "${scheme}" == "prefer-dark" ]]; then
+    target="Orchis-Dark${suffix}"
+  else
+    target="Orchis-Light${suffix}"
+  fi
+
+  if [[ "${current_gtk}" != "${target}" ]]; then
+    gsettings set org.gnome.desktop.interface gtk-theme "${target}"
+  fi
+
+  if [[ -d "${USER_THEME_SCHEMA_DIR}" ]]; then
+    current_shell="$(gsettings --schemadir "${USER_THEME_SCHEMA_DIR}" get org.gnome.shell.extensions.user-theme name 2>/dev/null | tr -d "'" || true)"
+    if [[ "${current_shell}" == Orchis* && "${current_shell}" != "${target}" ]]; then
+      gsettings --schemadir "${USER_THEME_SCHEMA_DIR}" set org.gnome.shell.extensions.user-theme name "${target}"
+    fi
+  fi
+}
+
+# Sync once on startup, then react to every Light/Dark toggle in GNOME Settings
+sync_theme
+gsettings monitor org.gnome.desktop.interface color-scheme | while read -r _; do
+  sync_theme
+done

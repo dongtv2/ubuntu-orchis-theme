@@ -1,0 +1,13 @@
+[Unit]
+Description=Auto-sync Orchis GTK and GNOME Shell theme with GNOME Light/Dark color-scheme
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/orchis-theme-sync
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
